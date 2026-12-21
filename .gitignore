@@ -1,0 +1,21 @@
+# macOS
+.DS_Store
+
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+
+# Signing material: never commit
+Config/Signing.local.xcconfig
+*.p12
+*.mobileprovision
+*.cer
+*.certSigningRequest
+
+# Swift Package Manager
+.build/
+.swiftpm/
