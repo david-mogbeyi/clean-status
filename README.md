@@ -57,7 +57,7 @@ The app always opens on **Ultra**. To use Max for a single conversion, long-pres
 
 ### How Ultra was chosen
 
-On 21 December 2026, the same food videos were posted to Status from an iPhone 16 and compared on a second phone. Ultra looked sharpest, ahead of Max, a 720p setting and PureStatus. The 720p and smaller settings were then removed.
+On 21 December 2026, the same food videos were posted to Status from an iPhone 16 and compared on a second phone. Ultra looked sharpest, ahead of Max, a 720p setting and PureStatus. The 720p and smaller settings were then removed. Those first tests ran with WhatsApp's upload quality on Standard. After switching WhatsApp to HD, Ultra was compared with Max again and still looked sharper.
 
 ## Setup (on the Mac)
 
