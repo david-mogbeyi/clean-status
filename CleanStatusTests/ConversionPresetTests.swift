@@ -31,9 +31,9 @@ final class ConversionPresetTests: XCTestCase {
         XCTAssertEqual(ConversionPreset.max.videoBitRate(forPartDuration: 60), 10_000_000)
     }
 
-    // Max won the side-by-side test on the friend's iPhone 16 (2026-12-21).
-    func testDefaultIsMax() {
-        XCTAssertEqual(ConversionPreset.default, .max)
+    // Ultra beat Max and PureStatus on the friend's iPhone 16 (2026-12-21).
+    func testDefaultIsUltra() {
+        XCTAssertEqual(ConversionPreset.default, .ultra)
     }
 
     func testDisplayNames() {

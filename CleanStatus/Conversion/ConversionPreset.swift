@@ -1,15 +1,14 @@
 import Foundation
 
 /// Quality settings for converted media.
-/// - Max (default): 1080p at 10 Mbps. Won the side-by-side test on the friend's iPhone 16,
-///   so WhatsApp Status keeps more than 720p there.
-/// - Ultra: 1080p at 20 Mbps, on trial against Max. Long parts are capped at 60 MB so
-///   WhatsApp doesn't refuse them.
+/// - Ultra (hard default): 1080p at 20 Mbps. Beat Max and PureStatus in the side-by-side
+///   test on the friend's iPhone 16. Long parts are capped at 60 MB so WhatsApp doesn't refuse them.
+/// - Max: 1080p at 10 Mbps, for a single conversion when a smaller file is wanted.
 /// Which looks best after upload is settled by a side-by-side test on the phone.
 enum ConversionPreset: String, CaseIterable, Sendable {
     case max, ultra
 
-    static let `default`: ConversionPreset = .max
+    static let `default`: ConversionPreset = .ultra
     static let frameRate = 30
     static let audioBitRate = 128_000
     static let maxSegmentSeconds: Double = 30
