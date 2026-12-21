@@ -16,7 +16,7 @@
 - Apple frameworks only, no third-party packages. XcodeGen is a dev tool on the Mac, not a dependency.
 - No Apple account details in git: `DEVELOPMENT_TEAM` lives only in the git-ignored `Config/Signing.local.xcconfig`. The generated `CleanStatus.xcodeproj` is git-ignored.
 - Video output: H.264 + AAC in MP4, 30 fps, AAC 128 kbps, every part ≤ 60 s.
-- Presets: `standard` (default) has a 1280 px long edge at 2.5 Mbps. `high` has a 1920 px long edge at 5 Mbps (my call). Photos use a 1080 px short edge (width for portrait) and JPEG quality 0.9 in both presets.
+- Presets (video long edge / video bit rate / photo short edge / JPEG quality): `standard` 1280 / 3 Mbps / 1080 / 0.9; `hd` (**default**) 1920 / 6 Mbps / 1440 / 0.92; `max` 1920 / 10 Mbps / 2160 / 0.95.
 - No network, no watermark, no limits.
 - Atomic commits: one logical change per commit.
 
@@ -26,7 +26,7 @@ Test command used throughout (referred to as **TEST**):
 ## Review Focus
 
 1. **HDR iPhone video**, the iPhone's default recording format (10-bit HLG / Dolby Vision). Output must be SDR Rec.709 and must not look washed out. Pinned in Task 4: the composition and writer use Rec.709 color properties.
-2. **Portrait video recorded on iPhone** (stored landscape with a 90° rotation). Output must play upright at 720×1280, not sideways. Pinned in Task 4.
+2. **Portrait video recorded on iPhone** (stored landscape with a 90° rotation). Output must play upright in portrait (1080×1920 at `hd`), not sideways. Pinned in Task 4.
 3. **Video with no audio track.** Conversion must succeed, producing video only. Pinned in Task 4.
 4. **Source smaller than the preset** (for example 640×360). No upscaling, and dimensions stay even. Pinned in Task 2.
 5. **Photo with EXIF rotation or in HEIC format.** Output is an upright JPEG. Pinned in Task 3.
@@ -57,12 +57,12 @@ Test command used throughout (referred to as **TEST**):
 
 **Interfaces:**
 - Produces:
-  - `enum ConversionPreset: String, CaseIterable, Sendable { case standard, high }` with `videoLongEdge: Int`, `videoBitRate: Int`, `photoShortEdge: Int`, `jpegQuality: Double`, `displayName: String` ("Standard" / "High"). Also `static let frameRate = 30`, `static let audioBitRate = 128_000`, `static let maxSegmentSeconds: Double = 60`.
+  - `enum ConversionPreset: String, CaseIterable, Sendable { case standard, hd, max }` with `static let default: ConversionPreset = .hd`, with `videoLongEdge: Int`, `videoBitRate: Int`, `photoShortEdge: Int`, `jpegQuality: Double`, `displayName: String` ("Standard" / "HD" / "Max"). Also `static let frameRate = 30`, `static let audioBitRate = 128_000`, `static let maxSegmentSeconds: Double = 60`.
   - `func videoSegments(duration: Double, maxLength: Double = ConversionPreset.maxSegmentSeconds) -> [ClosedRange<Double>]`
   - `func outputVideoSize(displaySize: CGSize, maxLongEdge: Int) -> CGSize`. `displaySize` is the size after rotation.
 
 - [ ] **Step 1: Write failing tests**
-  - Presets: `standard` → 1280 / 2_500_000 / 1080 / 0.9; `high` → 1920 / 5_000_000 / 1080 / 0.9.
+  - Presets: `standard` → 1280 / 3_000_000 / 1080 / 0.9; `hd` → 1920 / 6_000_000 / 1440 / 0.92; `max` → 1920 / 10_000_000 / 2160 / 0.95; `ConversionPreset.default == .hd`.
   - Segments (even split, n = ceil(duration / 60), parts of duration / n): `videoSegments(duration: 45)` == `[0...45]`; `60` → `[0...60]`; `61` → `[0...30.5, 30.5...61]`; `150` → three parts of 50 s; `0` → `[]`.
   - Geometry: `(1920,1080), 1280` → `(1280,720)`; `(1080,1920), 1280` → `(720,1280)`; `(640,360), 1280` → `(640,360)` (no upscale); `(1001,563), 1280` → `(1000,562)` (even, never larger); `(3840,2160), 1920` → `(1920,1080)`.
 - [ ] **Step 2:** Run **TEST**. Expected: build fails or the tests fail, because the symbols don't exist yet.
@@ -77,7 +77,7 @@ Test command used throughout (referred to as **TEST**):
 - Test: `CleanStatusTests/PhotoConverterTests.swift`
 
 **Interfaces:**
-- Consumes: `ConversionPreset.photoShortEdge`, `.jpegQuality`
+- Consumes: `ConversionPreset.photoShortEdge`, `.jpegQuality` (tests below use `.standard`, short edge 1080)
 - Produces: `enum PhotoConverter { static func convert(_ data: Data, preset: ConversionPreset, to directory: URL) throws -> URL }` returns a `.jpg` file URL. Throws `ConversionError.unreadableImage`. `enum ConversionError: Error { case unreadableImage, unreadableVideo, exportFailed(String) }` lives in this file.
 
 - [ ] **Step 1: Write failing tests.** Make the test fixtures in code with ImageIO (`CGImageDestination`):
@@ -102,8 +102,9 @@ Test command used throughout (referred to as **TEST**):
 - Produces: `enum VideoConverter { static func convert(_ source: URL, preset: ConversionPreset, to directory: URL, progress: @Sendable (Double) -> Void) async throws -> [URL] }` returns one MP4 per segment, in order. `progress` runs from 0 to 1 across all parts.
 
 - [ ] **Step 1: Write failing tests**
-  - `testLandscape1080pBecomes720p`: 1920×1080, 3 s, with audio → 1 file. Video track natural size (1280,720) with identity transform. Duration 3 ± 0.1 s. Has an audio track. `estimatedDataRate` ≤ 3_000_000.
-  - `testRotatedPortraitComesOutUpright`: 1920×1080 with 90° transform → natural size (720,1280), identity transform.
+  - `testHDKeeps1080p`: 1920×1080, 3 s, with audio, preset `.hd` → 1 file. Video track natural size (1920,1080). Duration 3 ± 0.1 s. Has an audio track.
+  - `testStandardScalesTo720p`: same source, preset `.standard` → natural size (1280,720), identity transform.
+  - `testRotatedPortraitComesOutUpright`: 1920×1080 with 90° transform, preset `.hd` → natural size (1080,1920), identity transform.
   - `testVideoWithoutAudioSucceeds`: no audio track → 1 file, 0 audio tracks.
   - `testLongVideoIsSplitIntoParts`: 65 s, 160×90 (to keep it fast) → 2 files, each 32.5 ± 0.1 s.
   - `testOutputUsesRec709`: the output video's format description has color primaries `ITU_R_709_2`, transfer function `ITU_R_709_2` and YCbCr matrix `ITU_R_709_2`.
@@ -129,7 +130,7 @@ Test command used throughout (referred to as **TEST**):
 - Produces:
   - `enum TempStore { static var directory: URL; static func clear() }`. The directory is `FileManager.temporaryDirectory/CleanStatus`, and `clear()` removes and recreates it.
   - `enum PickedMedia { case photo(Data), video(URL) }`. Video is loaded through a `Transferable` `FileRepresentation` that copies into `TempStore.directory`.
-  - `@MainActor @Observable final class ConvertModel` with `preset` (persisted in `@AppStorage("preset")`, default `.standard`), `state: idle | converting(Double) | ready([URL]) | failed(String)`, and `func convert(_ media: PickedMedia) async`.
+  - `@MainActor @Observable final class ConvertModel` with `preset` (persisted in `@AppStorage("preset")`, default `ConversionPreset.default`), `state: idle | converting(Double) | ready([URL]) | failed(String)`, and `func convert(_ media: PickedMedia) async`.
 
 - [ ] **Step 1:** Write `TempStoreTests.testClearRemovesOldFiles`: write a file into `TempStore.directory`, call `clear()`, and assert the directory exists and is empty. Run **TEST** and expect a failure.
 - [ ] **Step 2:** Implement `TempStore`. Call `TempStore.clear()` in `CleanStatusApp.init`. Run **TEST** and expect `** TEST SUCCEEDED **`. Commit `Clear temporary files on launch`.
@@ -153,5 +154,5 @@ Test command used throughout (referred to as **TEST**):
 
 - [ ] **Step 1:** Plug in the friend's iPhone and trust the Mac. Turn on Developer Mode on the phone: Settings → Privacy & Security → Developer Mode. Run `xcrun devicectl list devices` and check that the phone is listed.
 - [ ] **Step 2:** Run `xcodebuild -project CleanStatus.xcodeproj -scheme CleanStatus -destination 'platform=iOS,name=<phone name>' -allowProvisioningUpdates build`. Then install with `xcrun devicectl device install app --device <id> <path to CleanStatus.app>`. Expected: the app opens on the phone.
-- [ ] **Step 3:** With the owner, post the same food video three ways to a test Status: through PureStatus, Clean Status Standard and Clean Status High. Compare the results on a second phone, and do the same with a photo. Keep the best-looking preset as the default.
+- [ ] **Step 3:** With the owner, post the same food video three ways to a test Status: through PureStatus and Clean Status HD, Max and Standard. Compare the results on a second phone, and do the same with a photo. Keep the best-looking preset as the default.
 - [ ] **Step 4:** If the default changes, update `ConversionPreset` and its tests, then run **TEST**. Commit `Make <preset> the default after side-by-side test`. Record the result in the README and commit `Document install and tuning results`. Push.
