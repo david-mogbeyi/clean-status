@@ -50,7 +50,7 @@ One screen:
 - Temporary files are cleared on next launch.
 
 ## Calls I made (check these)
-- **Encoding numbers are a starting point, to be tuned on the real phone.** Video starts at 720×1280, 30 fps, about 2.5 Mbps H.264 and 128 kbps AAC. Photos start at 1080 px wide, JPEG quality 0.9. During setup I'll add a hidden switch with 2–3 presets (for example 720p and 1080p). That way we can compare against PureStatus side by side on your friend's phone and keep the winner.
+- **HD by default (owner's request: "HD and really really clear").** Three presets behind a hidden switch. **HD** is the default: 1080×1920, 30 fps, 6 Mbps H.264, 128 kbps AAC, photos 1440 px wide at JPEG 0.92. **Max** is 1080×1920 at 10 Mbps, photos 2160 px wide at 0.95. **Standard** is 720×1280 at 3 Mbps, photos 1080 px wide at 0.9, as a fallback if WhatsApp re-compresses the bigger files. These numbers are a starting point. We compare all three against PureStatus side by side on the friend's phone and keep the sharpest as the default.
 - Videos longer than 60 seconds are split automatically rather than refused.
 - Bundle ID is `com.ingena.cleanstatus` and the app name is "Clean Status". Minimum iOS version is 17.
 - The project lives in `~/Downloads/clean-status` and is tracked in a public GitHub repo, `david-mogbeyi/clean-status`. The repo holds no secrets: signing uses Xcode's automatic signing, so no certificates or profiles are committed.
