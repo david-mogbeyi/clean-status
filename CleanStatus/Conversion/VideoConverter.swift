@@ -54,11 +54,21 @@ enum VideoConverter {
                 }
             }
         } catch {
-            for url in outputs { try? FileManager.default.removeItem(at: url) }
+            removePartialFiles(outputs, in: directory)
             throw error
         }
         progress(1)
         return outputs
+    }
+
+    /// Deletes finished or half-written parts, including the temporary files AVAssetWriter
+    /// leaves beside them (named like `<part>.mp4.sb-…`) when writing is cancelled.
+    private static func removePartialFiles(_ outputs: [URL], in directory: URL) {
+        let names = Set(outputs.map(\.lastPathComponent))
+        let contents = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+        for file in contents where names.contains(where: { file.hasPrefix($0) }) {
+            try? FileManager.default.removeItem(at: directory.appendingPathComponent(file))
+        }
     }
 
     // MARK: - Composition
@@ -135,7 +145,7 @@ enum VideoConverter {
         videoInput.expectsMediaDataInRealTime = false
         writer.add(videoInput)
 
-        var pumps = [Pump(output: videoOutput, input: videoInput)]
+        var pumpList = [Pump(output: videoOutput, input: videoInput)]
 
         if let audioTrack {
             let audioOutput = AVAssetReaderTrackOutput(track: audioTrack, outputSettings: [
@@ -156,8 +166,10 @@ enum VideoConverter {
             ])
             audioInput.expectsMediaDataInRealTime = false
             writer.add(audioInput)
-            pumps.append(Pump(output: audioOutput, input: audioInput))
+            pumpList.append(Pump(output: audioOutput, input: audioInput))
         }
+
+        let pumps = pumpList
 
         guard reader.startReading() else {
             throw ConversionError.exportFailed(reader.error?.localizedDescription ?? "Could not read the video.")
@@ -168,17 +180,34 @@ enum VideoConverter {
         writer.startSession(atSourceTime: start)
 
         let length = (end - start).seconds
-        await withTaskGroup(of: Void.self) { group in
-            for (index, pump) in pumps.enumerated() {
-                group.addTask {
-                    await pump.run { time in
-                        if index == 0 { progress(min(1, max(0, (time - start).seconds / length))) }
+        let abortAll: @Sendable () -> Void = {
+            reader.cancelReading()
+            pumps.forEach { $0.abort() }
+        }
+        for pump in pumps { pump.onFailure = abortAll }
+        await withTaskCancellationHandler {
+            await withTaskGroup(of: Void.self) { group in
+                for (index, pump) in pumps.enumerated() {
+                    group.addTask {
+                        await pump.run { time in
+                            if index == 0 { progress(min(1, max(0, (time - start).seconds / length))) }
+                        }
                     }
                 }
             }
+        } onCancel: {
+            abortAll()
         }
 
-        if reader.status == .failed {
+        if Task.isCancelled {
+            writer.cancelWriting()
+            throw CancellationError()
+        }
+        if writer.status == .failed {
+            reader.cancelReading()
+            throw ConversionError.exportFailed(writer.error?.localizedDescription ?? "Could not write the video.")
+        }
+        if reader.status == .failed || reader.status == .cancelled {
             writer.cancelWriting()
             throw ConversionError.exportFailed(reader.error?.localizedDescription ?? "Could not read the video.")
         }
@@ -191,10 +220,16 @@ enum VideoConverter {
 }
 
 /// Moves samples from one reader output to one writer input until the output runs dry.
+/// `abort()` ends it early from any thread, so a stalled input can never hang the conversion.
 private final class Pump: @unchecked Sendable {
     private let output: AVAssetReaderOutput
     private let input: AVAssetWriterInput
     private let queue = DispatchQueue(label: "com.ingena.cleanstatus.pump")
+    // Touched only on `queue`.
+    private var continuation: CheckedContinuation<Void, Never>?
+    private var finished = false
+    /// Called once if appending fails, so the other pumps can be stopped too.
+    var onFailure: (@Sendable () -> Void)?
 
     init(output: AVAssetReaderOutput, input: AVAssetWriterInput) {
         self.output = output
@@ -203,25 +238,38 @@ private final class Pump: @unchecked Sendable {
 
     func run(onSample: @escaping @Sendable (CMTime) -> Void) async {
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            var finished = false
-            self.input.requestMediaDataWhenReady(on: queue) { [self] in
-                guard !finished else { return }
-                while self.input.isReadyForMoreMediaData {
-                    guard let sample = self.output.copyNextSampleBuffer() else {
-                        self.input.markAsFinished()
-                        finished = true
-                        continuation.resume()
-                        return
-                    }
-                    onSample(CMSampleBufferGetPresentationTimeStamp(sample))
-                    if !self.input.append(sample) {
-                        finished = true
-                        continuation.resume()
-                        return
+            queue.async { [self] in
+                guard !finished else { continuation.resume(); return }
+                self.continuation = continuation
+                input.requestMediaDataWhenReady(on: queue) { [self] in
+                    while !finished && input.isReadyForMoreMediaData {
+                        guard let sample = output.copyNextSampleBuffer() else {
+                            input.markAsFinished()
+                            finish()
+                            return
+                        }
+                        onSample(CMSampleBufferGetPresentationTimeStamp(sample))
+                        if !input.append(sample) {
+                            finish()
+                            onFailure?()
+                            return
+                        }
                     }
                 }
             }
         }
+    }
+
+    func abort() {
+        queue.async { [self] in finish() }
+    }
+
+    /// Must run on `queue`. Resumes the waiting caller exactly once.
+    private func finish() {
+        guard !finished else { return }
+        finished = true
+        continuation?.resume()
+        continuation = nil
     }
 }
 

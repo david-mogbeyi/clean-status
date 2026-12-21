@@ -86,6 +86,24 @@ final class VideoConverterTests: XCTestCase {
         } catch {}
     }
 
+    func testCancelledConversionStopsAndLeavesNoFiles() async throws {
+        let source = try TestVideoFactory.make(.init(duration: 20), in: directory)
+        let outputDirectory = directory.appendingPathComponent("out")
+        try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
+        let task = Task {
+            try await VideoConverter.convert(source, preset: .max, to: outputDirectory, progress: { _ in })
+        }
+        try await Task.sleep(for: .milliseconds(300))
+        task.cancel()
+        let started = Date()
+        do {
+            _ = try await task.value
+            XCTFail("Expected the cancelled conversion to throw")
+        } catch {}
+        XCTAssertLessThan(Date().timeIntervalSince(started), 5)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: outputDirectory.path), [])
+    }
+
     // MARK: - Helpers
 
     private func videoInfo(_ url: URL) async throws -> (size: CGSize, transform: CGAffineTransform, duration: Double, audioTracks: Int) {
