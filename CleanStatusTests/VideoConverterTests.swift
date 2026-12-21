@@ -24,25 +24,25 @@ final class VideoConverterTests: XCTestCase {
         XCTAssertEqual(info.audioTracks, 1)
     }
 
-    func testHDScalesTo720p() async throws {
-        let source = try TestVideoFactory.make(.init(), in: directory)
-        let outputs = try await VideoConverter.convert(source, preset: .hd, to: directory, progress: { _ in })
+    func test4KScalesDownTo1080p() async throws {
+        let source = try TestVideoFactory.make(.init(width: 3840, height: 2160, duration: 1), in: directory)
+        let outputs = try await VideoConverter.convert(source, preset: .max, to: directory, progress: { _ in })
         let info = try await videoInfo(outputs[0])
-        XCTAssertEqual(info.size, CGSize(width: 1280, height: 720))
+        XCTAssertEqual(info.size, CGSize(width: 1920, height: 1080))
         XCTAssertTrue(info.transform.isIdentity)
     }
 
     func testRotatedPortraitComesOutUpright() async throws {
         let source = try TestVideoFactory.make(.init(rotatedToPortrait: true), in: directory)
-        let outputs = try await VideoConverter.convert(source, preset: .hd, to: directory, progress: { _ in })
+        let outputs = try await VideoConverter.convert(source, preset: .max, to: directory, progress: { _ in })
         let info = try await videoInfo(outputs[0])
-        XCTAssertEqual(info.size, CGSize(width: 720, height: 1280))
+        XCTAssertEqual(info.size, CGSize(width: 1080, height: 1920))
         XCTAssertTrue(info.transform.isIdentity)
     }
 
     func testVideoWithoutAudioSucceeds() async throws {
         let source = try TestVideoFactory.make(.init(withAudio: false), in: directory)
-        let outputs = try await VideoConverter.convert(source, preset: .hd, to: directory, progress: { _ in })
+        let outputs = try await VideoConverter.convert(source, preset: .max, to: directory, progress: { _ in })
         XCTAssertEqual(outputs.count, 1)
         let info = try await videoInfo(outputs[0])
         XCTAssertEqual(info.audioTracks, 0)
@@ -50,7 +50,7 @@ final class VideoConverterTests: XCTestCase {
 
     func testLongVideoIsSplitIntoParts() async throws {
         let source = try TestVideoFactory.make(.init(width: 160, height: 90, duration: 44), in: directory)
-        let outputs = try await VideoConverter.convert(source, preset: .hd, to: directory, progress: { _ in })
+        let outputs = try await VideoConverter.convert(source, preset: .max, to: directory, progress: { _ in })
         XCTAssertEqual(outputs.count, 2)
         for output in outputs {
             let info = try await videoInfo(output)
@@ -60,20 +60,20 @@ final class VideoConverterTests: XCTestCase {
 
     func testOutputUsesRec709() async throws {
         let source = try TestVideoFactory.make(.init(), in: directory)
-        let outputs = try await VideoConverter.convert(source, preset: .hd, to: directory, progress: { _ in })
+        let outputs = try await VideoConverter.convert(source, preset: .max, to: directory, progress: { _ in })
         try await assertRec709(outputs[0])
     }
 
     func testHLGTaggedSourceComesOutRec709() async throws {
         let source = try TestVideoFactory.make(.init(hlgTagged: true), in: directory)
-        let outputs = try await VideoConverter.convert(source, preset: .hd, to: directory, progress: { _ in })
+        let outputs = try await VideoConverter.convert(source, preset: .max, to: directory, progress: { _ in })
         try await assertRec709(outputs[0])
     }
 
     func testProgressReachesOne() async throws {
         let source = try TestVideoFactory.make(.init(), in: directory)
         let recorder = ProgressRecorder()
-        _ = try await VideoConverter.convert(source, preset: .hd, to: directory, progress: { recorder.record($0) })
+        _ = try await VideoConverter.convert(source, preset: .max, to: directory, progress: { recorder.record($0) })
         XCTAssertEqual(recorder.last, 1.0)
     }
 
@@ -81,7 +81,7 @@ final class VideoConverterTests: XCTestCase {
         let junk = directory.appendingPathComponent("junk.mp4")
         try Data("not a video".utf8).write(to: junk)
         do {
-            _ = try await VideoConverter.convert(junk, preset: .hd, to: directory, progress: { _ in })
+            _ = try await VideoConverter.convert(junk, preset: .max, to: directory, progress: { _ in })
             XCTFail("Expected an error")
         } catch {}
     }

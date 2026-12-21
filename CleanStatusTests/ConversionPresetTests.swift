@@ -2,15 +2,6 @@ import XCTest
 @testable import CleanStatus
 
 final class ConversionPresetTests: XCTestCase {
-    func testHDPreset() {
-        // WhatsApp's HD mode tops out at 720p, so HD sends a clean 720p it has no reason to shrink.
-        let p = ConversionPreset.hd
-        XCTAssertEqual(p.videoLongEdge, 1280)
-        XCTAssertEqual(p.videoBitRate, 4_000_000)
-        XCTAssertEqual(p.photoShortEdge, 1440)
-        XCTAssertEqual(p.jpegQuality, 0.92)
-    }
-
     func testMaxPreset() {
         let p = ConversionPreset.max
         XCTAssertEqual(p.videoLongEdge, 1920)
@@ -36,9 +27,8 @@ final class ConversionPresetTests: XCTestCase {
         XCTAssertEqual(ConversionPreset.ultra.videoBitRate(forPartDuration: 60), 7_872_000)
     }
 
-    func testMaxAndHDAreNotCapped() {
+    func testMaxIsNotCapped() {
         XCTAssertEqual(ConversionPreset.max.videoBitRate(forPartDuration: 60), 10_000_000)
-        XCTAssertEqual(ConversionPreset.hd.videoBitRate(forPartDuration: 60), 4_000_000)
     }
 
     // Max won the side-by-side test on the friend's iPhone 16 (2026-12-21).
@@ -47,7 +37,7 @@ final class ConversionPresetTests: XCTestCase {
     }
 
     func testDisplayNames() {
-        XCTAssertEqual(ConversionPreset.allCases.map(\.displayName), ["HD", "Max", "Ultra"])
+        XCTAssertEqual(ConversionPreset.allCases.map(\.displayName), ["Max", "Ultra"])
     }
 
     func testSharedVideoSettings() {

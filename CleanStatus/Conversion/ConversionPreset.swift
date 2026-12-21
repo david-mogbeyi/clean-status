@@ -3,12 +3,11 @@ import Foundation
 /// Quality settings for converted media.
 /// - Max (default): 1080p at 10 Mbps. Won the side-by-side test on the friend's iPhone 16,
 ///   so WhatsApp Status keeps more than 720p there.
-/// - HD: 720p at a high bit rate, matching WhatsApp's documented HD ceiling.
 /// - Ultra: 1080p at 20 Mbps, on trial against Max. Long parts are capped at 60 MB so
 ///   WhatsApp doesn't refuse them.
 /// Which looks best after upload is settled by a side-by-side test on the phone.
 enum ConversionPreset: String, CaseIterable, Sendable {
-    case hd, max, ultra
+    case max, ultra
 
     static let `default`: ConversionPreset = .max
     static let frameRate = 30
@@ -18,7 +17,6 @@ enum ConversionPreset: String, CaseIterable, Sendable {
     /// Longest side of the output video, in pixels.
     var videoLongEdge: Int {
         switch self {
-        case .hd: 1280
         case .max, .ultra: 1920
         }
     }
@@ -26,7 +24,6 @@ enum ConversionPreset: String, CaseIterable, Sendable {
     /// Average H.264 bit rate, in bits per second.
     var videoBitRate: Int {
         switch self {
-        case .hd: 4_000_000
         case .max: 10_000_000
         case .ultra: 20_000_000
         }
@@ -35,7 +32,6 @@ enum ConversionPreset: String, CaseIterable, Sendable {
     /// Shortest side of the output photo, in pixels.
     var photoShortEdge: Int {
         switch self {
-        case .hd: 1440
         case .max: 2160
         case .ultra: 3024
         }
@@ -43,7 +39,6 @@ enum ConversionPreset: String, CaseIterable, Sendable {
 
     var jpegQuality: Double {
         switch self {
-        case .hd: 0.92
         case .max: 0.95
         case .ultra: 0.98
         }
@@ -51,7 +46,6 @@ enum ConversionPreset: String, CaseIterable, Sendable {
 
     var displayName: String {
         switch self {
-        case .hd: "HD"
         case .max: "Max"
         case .ultra: "Ultra"
         }
@@ -60,7 +54,7 @@ enum ConversionPreset: String, CaseIterable, Sendable {
     /// Largest size for one video part, or nil for no cap.
     var maxPartBytes: Int? {
         switch self {
-        case .hd, .max: nil
+        case .max: nil
         case .ultra: 60_000_000
         }
     }
