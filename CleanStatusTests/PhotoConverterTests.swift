@@ -15,48 +15,48 @@ final class PhotoConverterTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    func testLandscapeJPEGIsScaledToShortEdge1080() throws {
+    func testLandscapeJPEGIsScaledToShortEdge1440() throws {
         let input = try makeImage(width: 4000, height: 3000, type: .jpeg)
-        let output = try PhotoConverter.convert(input, preset: .standard, to: directory)
+        let output = try PhotoConverter.convert(input, preset: .hd, to: directory)
         let info = try imageInfo(output)
-        XCTAssertEqual(info.width, 1440)
-        XCTAssertEqual(info.height, 1080)
+        XCTAssertEqual(info.width, 1920)
+        XCTAssertEqual(info.height, 1440)
         XCTAssertEqual(info.type, UTType.jpeg.identifier)
         XCTAssertEqual(output.pathExtension, "jpg")
     }
 
     func testEXIFRotatedPhotoComesOutUpright() throws {
         let input = try makeImage(width: 4000, height: 3000, type: .jpeg, orientation: 6)
-        let info = try imageInfo(PhotoConverter.convert(input, preset: .standard, to: directory))
-        XCTAssertEqual(info.width, 1080)
-        XCTAssertEqual(info.height, 1440)
+        let info = try imageInfo(PhotoConverter.convert(input, preset: .hd, to: directory))
+        XCTAssertEqual(info.width, 1440)
+        XCTAssertEqual(info.height, 1920)
         XCTAssertTrue(info.orientation == nil || info.orientation == 1)
     }
 
     func testHEICIsConvertedToJPEG() throws {
         let input = try makeImage(width: 3000, height: 4000, type: .heic)
-        let info = try imageInfo(PhotoConverter.convert(input, preset: .standard, to: directory))
+        let info = try imageInfo(PhotoConverter.convert(input, preset: .hd, to: directory))
         XCTAssertEqual(info.type, UTType.jpeg.identifier)
-        XCTAssertEqual(info.width, 1080)
-        XCTAssertEqual(info.height, 1440)
+        XCTAssertEqual(info.width, 1440)
+        XCTAssertEqual(info.height, 1920)
     }
 
     func testSmallPhotoIsNotUpscaled() throws {
         let input = try makeImage(width: 800, height: 600, type: .jpeg)
-        let info = try imageInfo(PhotoConverter.convert(input, preset: .standard, to: directory))
+        let info = try imageInfo(PhotoConverter.convert(input, preset: .hd, to: directory))
         XCTAssertEqual(info.width, 800)
         XCTAssertEqual(info.height, 600)
     }
 
     func testGarbageDataThrowsUnreadableImage() {
-        XCTAssertThrowsError(try PhotoConverter.convert(Data("not an image".utf8), preset: .standard, to: directory)) { error in
+        XCTAssertThrowsError(try PhotoConverter.convert(Data("not an image".utf8), preset: .hd, to: directory)) { error in
             XCTAssertEqual(error as? ConversionError, .unreadableImage)
         }
     }
 
     func testDisplayP3PhotoIsConvertedToSRGB() throws {
         let input = try makeImage(width: 2000, height: 1500, type: .jpeg, colorSpace: CGColorSpace(name: CGColorSpace.displayP3))
-        let output = try PhotoConverter.convert(input, preset: .standard, to: directory)
+        let output = try PhotoConverter.convert(input, preset: .hd, to: directory)
         let source = try XCTUnwrap(CGImageSourceCreateWithURL(output as CFURL, nil))
         let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
         XCTAssertEqual(image.colorSpace?.name, CGColorSpace.sRGB)
