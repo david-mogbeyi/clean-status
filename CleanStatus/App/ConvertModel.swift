@@ -14,17 +14,9 @@ final class ConvertModel {
 
     var state: State = .idle
 
-    /// The chosen quality, remembered between launches. HD unless changed with the hidden switch.
-    var preset: ConversionPreset {
-        didSet { UserDefaults.standard.set(preset.rawValue, forKey: Self.presetKey) }
-    }
-
-    private static let presetKey = "preset"
-
-    init() {
-        let saved = UserDefaults.standard.string(forKey: Self.presetKey).flatMap(ConversionPreset.init(rawValue:))
-        preset = saved ?? .default
-    }
+    /// The quality for this session. Always starts on Ultra (the hard default); picking Max
+    /// with the hidden switch lasts only until the app is next opened.
+    var preset: ConversionPreset = .default
 
     var isConverting: Bool {
         if case .converting = state { return true }
