@@ -53,6 +53,6 @@ final class ConversionPresetTests: XCTestCase {
     func testSharedVideoSettings() {
         XCTAssertEqual(ConversionPreset.frameRate, 30)
         XCTAssertEqual(ConversionPreset.audioBitRate, 128_000)
-        XCTAssertEqual(ConversionPreset.maxSegmentSeconds, 60)
+        XCTAssertEqual(ConversionPreset.maxSegmentSeconds, 30)
     }
 }

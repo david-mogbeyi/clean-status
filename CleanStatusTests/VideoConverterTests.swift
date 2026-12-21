@@ -49,12 +49,12 @@ final class VideoConverterTests: XCTestCase {
     }
 
     func testLongVideoIsSplitIntoParts() async throws {
-        let source = try TestVideoFactory.make(.init(width: 160, height: 90, duration: 65), in: directory)
+        let source = try TestVideoFactory.make(.init(width: 160, height: 90, duration: 44), in: directory)
         let outputs = try await VideoConverter.convert(source, preset: .hd, to: directory, progress: { _ in })
         XCTAssertEqual(outputs.count, 2)
         for output in outputs {
             let info = try await videoInfo(output)
-            XCTAssertEqual(info.duration, 32.5, accuracy: 0.1)
+            XCTAssertEqual(info.duration, 22, accuracy: 0.1)
         }
     }
 

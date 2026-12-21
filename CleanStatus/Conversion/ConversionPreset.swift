@@ -13,7 +13,7 @@ enum ConversionPreset: String, CaseIterable, Sendable {
     static let `default`: ConversionPreset = .max
     static let frameRate = 30
     static let audioBitRate = 128_000
-    static let maxSegmentSeconds: Double = 60
+    static let maxSegmentSeconds: Double = 30
 
     /// Longest side of the output video, in pixels.
     var videoLongEdge: Int {

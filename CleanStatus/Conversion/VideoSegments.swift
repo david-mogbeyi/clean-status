@@ -1,7 +1,7 @@
 import Foundation
 
 /// Splits a video's duration into equal parts no longer than `maxLength`,
-/// so a 61-second video becomes two 30.5-second parts rather than 60 + 1.
+/// so a 44-second video becomes two 22-second parts rather than 30 + 14.
 func videoSegments(duration: Double, maxLength: Double = ConversionPreset.maxSegmentSeconds) -> [ClosedRange<Double>] {
     guard duration > 0 else { return [] }
     let count = Int((duration / maxLength).rounded(.up))
