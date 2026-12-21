@@ -204,17 +204,17 @@ private final class Pump: @unchecked Sendable {
     func run(onSample: @escaping @Sendable (CMTime) -> Void) async {
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             var finished = false
-            input.requestMediaDataWhenReady(on: queue) { [output, input] in
+            self.input.requestMediaDataWhenReady(on: queue) { [self] in
                 guard !finished else { return }
-                while input.isReadyForMoreMediaData {
-                    guard let sample = output.copyNextSampleBuffer() else {
-                        input.markAsFinished()
+                while self.input.isReadyForMoreMediaData {
+                    guard let sample = self.output.copyNextSampleBuffer() else {
+                        self.input.markAsFinished()
                         finished = true
                         continuation.resume()
                         return
                     }
                     onSample(CMSampleBufferGetPresentationTimeStamp(sample))
-                    if !input.append(sample) {
+                    if !self.input.append(sample) {
                         finished = true
                         continuation.resume()
                         return
