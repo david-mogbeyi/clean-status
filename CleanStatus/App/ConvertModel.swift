@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 
 @MainActor
 @Observable
@@ -31,7 +32,16 @@ final class ConvertModel {
     }
 
     func convert(_ media: PickedMedia) async {
+        guard !isConverting else { return }
         state = .converting(0)
+        // Keep the screen awake, and ask iOS for extra time if the user switches apps:
+        // the video encoder stops when the app is in the background.
+        UIApplication.shared.isIdleTimerDisabled = true
+        let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Convert")
+        defer {
+            UIApplication.shared.isIdleTimerDisabled = false
+            UIApplication.shared.endBackgroundTask(backgroundTask)
+        }
         let preset = preset
         let directory = TempStore.directory
         do {
@@ -56,7 +66,7 @@ final class ConvertModel {
         } catch ConversionError.unreadableVideo {
             state = .failed("That video couldn't be opened. Try another one.")
         } catch {
-            state = .failed("Something went wrong while converting. Please try again.")
+            state = .failed("The conversion stopped. Keep Clean Status open until it finishes, then try again.")
         }
     }
 }
