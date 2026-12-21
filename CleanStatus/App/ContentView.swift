@@ -31,7 +31,8 @@ struct ContentView: View {
                 ProgressView(value: fraction) { Text("Converting in \(model.preset.displayName)…") }
             }
 
-            PhotosPicker(selection: $pickerItem, matching: .any(of: [.images, .videos])) {
+            // .current hands over the original file, so iOS doesn't re-compress it before we do.
+            PhotosPicker(selection: $pickerItem, matching: .any(of: [.images, .videos]), preferredItemEncoding: .current) {
                 Label("Pick photo or video", systemImage: "photo.on.rectangle")
                     .frame(maxWidth: .infinity)
             }
