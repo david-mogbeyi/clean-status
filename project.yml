@@ -18,6 +18,7 @@ targets:
         CFBundleShortVersionString: "1.0"
         CFBundleVersion: "1"
         NSPhotoLibraryUsageDescription: Pick the photo or video you want to post.
+        NSPhotoLibraryAddUsageDescription: Save the converted photo or video to your Photos.
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
   CleanStatusTests:

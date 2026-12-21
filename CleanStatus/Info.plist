@@ -20,6 +20,8 @@
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save the converted photo or video to your Photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Pick the photo or video you want to post.</string>
 	<key>UILaunchScreen</key>
