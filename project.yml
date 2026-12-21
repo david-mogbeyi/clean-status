@@ -1,0 +1,40 @@
+name: CleanStatus
+options:
+  bundleIdPrefix: com.ingena
+  deploymentTarget:
+    iOS: "17.0"
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+targets:
+  CleanStatus:
+    type: application
+    platform: iOS
+    sources: [CleanStatus]
+    info:
+      path: CleanStatus/Info.plist
+      properties:
+        CFBundleDisplayName: Clean Status
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        NSPhotoLibraryUsageDescription: Pick the photo or video you want to post.
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+  CleanStatusTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [CleanStatusTests]
+    dependencies:
+      - target: CleanStatus
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ingena.cleanstatus.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  CleanStatus:
+    build:
+      targets:
+        CleanStatus: all
+        CleanStatusTests: [test]
+    test:
+      targets: [CleanStatusTests]

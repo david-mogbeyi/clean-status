@@ -1,0 +1,8 @@
+// Shared build settings. Your Apple team ID goes in Signing.local.xcconfig (git-ignored).
+#include? "Signing.local.xcconfig"
+
+CODE_SIGN_STYLE = Automatic
+PRODUCT_BUNDLE_IDENTIFIER = com.ingena.cleanstatus
+IPHONEOS_DEPLOYMENT_TARGET = 17.0
+TARGETED_DEVICE_FAMILY = 1
+SWIFT_VERSION = 5.0
