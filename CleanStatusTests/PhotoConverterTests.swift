@@ -54,11 +54,19 @@ final class PhotoConverterTests: XCTestCase {
         }
     }
 
+    func testDisplayP3PhotoIsConvertedToSRGB() throws {
+        let input = try makeImage(width: 2000, height: 1500, type: .jpeg, colorSpace: CGColorSpace(name: CGColorSpace.displayP3))
+        let output = try PhotoConverter.convert(input, preset: .standard, to: directory)
+        let source = try XCTUnwrap(CGImageSourceCreateWithURL(output as CFURL, nil))
+        let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        XCTAssertEqual(image.colorSpace?.name, CGColorSpace.sRGB)
+    }
+
     // MARK: - Helpers
 
-    private func makeImage(width: Int, height: Int, type: UTType, orientation: Int? = nil) throws -> Data {
+    private func makeImage(width: Int, height: Int, type: UTType, orientation: Int? = nil, colorSpace: CGColorSpace? = nil) throws -> Data {
         let context = try XCTUnwrap(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-                                              space: CGColorSpaceCreateDeviceRGB(),
+                                              space: colorSpace ?? CGColorSpaceCreateDeviceRGB(),
                                               bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
         context.setFillColor(red: 0.8, green: 0.4, blue: 0.1, alpha: 1)
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))

@@ -35,7 +35,12 @@ enum PhotoConverter {
         guard let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.jpeg.identifier as CFString, 1, nil) else {
             throw ConversionError.exportFailed("Could not create the photo file.")
         }
-        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: preset.jpegQuality] as CFDictionary)
+        // Convert to sRGB: if WhatsApp drops the Display P3 profile, food colours would look dull.
+        let properties: [CFString: Any] = [
+            kCGImageDestinationLossyCompressionQuality: preset.jpegQuality,
+            kCGImageDestinationOptimizeColorForSharing: true,
+        ]
+        CGImageDestinationAddImage(destination, image, properties as CFDictionary)
         guard CGImageDestinationFinalize(destination) else {
             throw ConversionError.exportFailed("Could not save the photo.")
         }
