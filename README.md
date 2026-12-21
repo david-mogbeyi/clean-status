@@ -4,9 +4,11 @@ A small iPhone app that gets food photos and videos ready for WhatsApp Status wi
 
 - No limits, no watermark, no account, works offline.
 - Videos longer than 60 seconds are split into parts. Post them in order.
-- A hidden quality switch is on the title: long-press **Clean Status** to choose HD (default, 720p), Max (1080p) or Standard (720p, smaller file).
+- A hidden quality switch is on the title: long-press **Clean Status** to choose Max (default, 1080p), HD (720p) or Standard (720p, smaller file).
 
-**Before posting, set WhatsApp to HD once:** WhatsApp → Settings → Storage and data → Media upload quality → **HD quality**. WhatsApp re-encodes every Status, and its HD mode tops out at 720p. That's why HD here is a clean, high-bit-rate 720p file.
+**Before posting, set WhatsApp to HD once:** WhatsApp → Settings → Storage and data → Media upload quality → **HD quality**. WhatsApp re-encodes every Status.
+
+**Tuning result (21 Dec 2026, iPhone 16):** Max (1080p, 10 Mbps) looked sharper on Status than HD (720p) and PureStatus, so Max is the default.
 
 This is a private app, installed from a Mac over USB. It isn't on the App Store.
 
