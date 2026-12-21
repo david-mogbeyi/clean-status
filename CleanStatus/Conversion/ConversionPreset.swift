@@ -1,7 +1,12 @@
 import Foundation
 
-/// Quality settings for converted media. HD is the default; Max and Standard are
-/// there to compare against what WhatsApp leaves sharpest.
+/// Quality settings for converted media.
+/// - HD (default): 720p at a high bit rate. WhatsApp's HD mode tops out at 720p, so this
+///   gives it a clean file it has no reason to shrink.
+/// - Max: 1080p, in case a WhatsApp version keeps more than 720p.
+/// - Standard: 720p, small enough (about 15 MB a minute) to stay under WhatsApp's
+///   long-standing 16 MB media size.
+/// Which looks best after upload is settled by a side-by-side test on the phone.
 enum ConversionPreset: String, CaseIterable, Sendable {
     case standard, hd, max
 
@@ -13,16 +18,16 @@ enum ConversionPreset: String, CaseIterable, Sendable {
     /// Longest side of the output video, in pixels.
     var videoLongEdge: Int {
         switch self {
-        case .standard: 1280
-        case .hd, .max: 1920
+        case .standard, .hd: 1280
+        case .max: 1920
         }
     }
 
     /// Average H.264 bit rate, in bits per second.
     var videoBitRate: Int {
         switch self {
-        case .standard: 3_000_000
-        case .hd: 6_000_000
+        case .standard: 2_000_000
+        case .hd: 4_000_000
         case .max: 10_000_000
         }
     }

@@ -14,9 +14,9 @@ final class VideoConverterTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    func testHDKeeps1080p() async throws {
+    func testMaxKeeps1080p() async throws {
         let source = try TestVideoFactory.make(.init(), in: directory)
-        let outputs = try await VideoConverter.convert(source, preset: .hd, to: directory, progress: { _ in })
+        let outputs = try await VideoConverter.convert(source, preset: .max, to: directory, progress: { _ in })
         XCTAssertEqual(outputs.count, 1)
         let info = try await videoInfo(outputs[0])
         XCTAssertEqual(info.size, CGSize(width: 1920, height: 1080))
@@ -24,9 +24,9 @@ final class VideoConverterTests: XCTestCase {
         XCTAssertEqual(info.audioTracks, 1)
     }
 
-    func testStandardScalesTo720p() async throws {
+    func testHDScalesTo720p() async throws {
         let source = try TestVideoFactory.make(.init(), in: directory)
-        let outputs = try await VideoConverter.convert(source, preset: .standard, to: directory, progress: { _ in })
+        let outputs = try await VideoConverter.convert(source, preset: .hd, to: directory, progress: { _ in })
         let info = try await videoInfo(outputs[0])
         XCTAssertEqual(info.size, CGSize(width: 1280, height: 720))
         XCTAssertTrue(info.transform.isIdentity)
@@ -36,7 +36,7 @@ final class VideoConverterTests: XCTestCase {
         let source = try TestVideoFactory.make(.init(rotatedToPortrait: true), in: directory)
         let outputs = try await VideoConverter.convert(source, preset: .hd, to: directory, progress: { _ in })
         let info = try await videoInfo(outputs[0])
-        XCTAssertEqual(info.size, CGSize(width: 1080, height: 1920))
+        XCTAssertEqual(info.size, CGSize(width: 720, height: 1280))
         XCTAssertTrue(info.transform.isIdentity)
     }
 
