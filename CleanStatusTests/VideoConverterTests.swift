@@ -1,0 +1,118 @@
+import AVFoundation
+import XCTest
+@testable import CleanStatus
+
+final class VideoConverterTests: XCTestCase {
+    private var directory: URL!
+
+    override func setUpWithError() throws {
+        directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    func testHDKeeps1080p() async throws {
+        let source = try TestVideoFactory.make(.init(), in: directory)
+        let outputs = try await VideoConverter.convert(source, preset: .hd, to: directory, progress: { _ in })
+        XCTAssertEqual(outputs.count, 1)
+        let info = try await videoInfo(outputs[0])
+        XCTAssertEqual(info.size, CGSize(width: 1920, height: 1080))
+        XCTAssertEqual(info.duration, 3, accuracy: 0.1)
+        XCTAssertEqual(info.audioTracks, 1)
+    }
+
+    func testStandardScalesTo720p() async throws {
+        let source = try TestVideoFactory.make(.init(), in: directory)
+        let outputs = try await VideoConverter.convert(source, preset: .standard, to: directory, progress: { _ in })
+        let info = try await videoInfo(outputs[0])
+        XCTAssertEqual(info.size, CGSize(width: 1280, height: 720))
+        XCTAssertTrue(info.transform.isIdentity)
+    }
+
+    func testRotatedPortraitComesOutUpright() async throws {
+        let source = try TestVideoFactory.make(.init(rotatedToPortrait: true), in: directory)
+        let outputs = try await VideoConverter.convert(source, preset: .hd, to: directory, progress: { _ in })
+        let info = try await videoInfo(outputs[0])
+        XCTAssertEqual(info.size, CGSize(width: 1080, height: 1920))
+        XCTAssertTrue(info.transform.isIdentity)
+    }
+
+    func testVideoWithoutAudioSucceeds() async throws {
+        let source = try TestVideoFactory.make(.init(withAudio: false), in: directory)
+        let outputs = try await VideoConverter.convert(source, preset: .hd, to: directory, progress: { _ in })
+        XCTAssertEqual(outputs.count, 1)
+        let info = try await videoInfo(outputs[0])
+        XCTAssertEqual(info.audioTracks, 0)
+    }
+
+    func testLongVideoIsSplitIntoParts() async throws {
+        let source = try TestVideoFactory.make(.init(width: 160, height: 90, duration: 65), in: directory)
+        let outputs = try await VideoConverter.convert(source, preset: .hd, to: directory, progress: { _ in })
+        XCTAssertEqual(outputs.count, 2)
+        for output in outputs {
+            let info = try await videoInfo(output)
+            XCTAssertEqual(info.duration, 32.5, accuracy: 0.1)
+        }
+    }
+
+    func testOutputUsesRec709() async throws {
+        let source = try TestVideoFactory.make(.init(), in: directory)
+        let outputs = try await VideoConverter.convert(source, preset: .hd, to: directory, progress: { _ in })
+        try await assertRec709(outputs[0])
+    }
+
+    func testHLGTaggedSourceComesOutRec709() async throws {
+        let source = try TestVideoFactory.make(.init(hlgTagged: true), in: directory)
+        let outputs = try await VideoConverter.convert(source, preset: .hd, to: directory, progress: { _ in })
+        try await assertRec709(outputs[0])
+    }
+
+    func testProgressReachesOne() async throws {
+        let source = try TestVideoFactory.make(.init(), in: directory)
+        let recorder = ProgressRecorder()
+        _ = try await VideoConverter.convert(source, preset: .hd, to: directory, progress: { recorder.record($0) })
+        XCTAssertEqual(recorder.last, 1.0)
+    }
+
+    func testUnreadableFileThrows() async throws {
+        let junk = directory.appendingPathComponent("junk.mp4")
+        try Data("not a video".utf8).write(to: junk)
+        do {
+            _ = try await VideoConverter.convert(junk, preset: .hd, to: directory, progress: { _ in })
+            XCTFail("Expected an error")
+        } catch {}
+    }
+
+    // MARK: - Helpers
+
+    private func videoInfo(_ url: URL) async throws -> (size: CGSize, transform: CGAffineTransform, duration: Double, audioTracks: Int) {
+        let asset = AVURLAsset(url: url)
+        let tracks = try await asset.loadTracks(withMediaType: .video)
+        let track = try XCTUnwrap(tracks.first)
+        let (size, transform) = try await track.load(.naturalSize, .preferredTransform)
+        let duration = try await asset.load(.duration).seconds
+        let audio = try await asset.loadTracks(withMediaType: .audio).count
+        return (size, transform, duration, audio)
+    }
+
+    private func assertRec709(_ url: URL, file: StaticString = #filePath, line: UInt = #line) async throws {
+        let tracks = try await AVURLAsset(url: url).loadTracks(withMediaType: .video)
+        let track = try XCTUnwrap(tracks.first)
+        let formats = try await track.load(.formatDescriptions)
+        let format = try XCTUnwrap(formats.first)
+        func ext(_ key: CFString) -> String? { CMFormatDescriptionGetExtension(format, extensionKey: key) as? String }
+        XCTAssertEqual(ext(kCMFormatDescriptionExtension_ColorPrimaries), kCMFormatDescriptionColorPrimaries_ITU_R_709_2 as String, file: file, line: line)
+        XCTAssertEqual(ext(kCMFormatDescriptionExtension_TransferFunction), kCMFormatDescriptionTransferFunction_ITU_R_709_2 as String, file: file, line: line)
+        XCTAssertEqual(ext(kCMFormatDescriptionExtension_YCbCrMatrix), kCMFormatDescriptionYCbCrMatrix_ITU_R_709_2 as String, file: file, line: line)
+    }
+}
+
+private final class ProgressRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [Double] = []
+    func record(_ value: Double) { lock.withLock { values.append(value) } }
+    var last: Double? { lock.withLock { values.last } }
+}
