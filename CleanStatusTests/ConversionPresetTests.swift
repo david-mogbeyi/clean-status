@@ -27,8 +27,9 @@ final class ConversionPresetTests: XCTestCase {
         XCTAssertEqual(p.jpegQuality, 0.95)
     }
 
-    func testDefaultIsHD() {
-        XCTAssertEqual(ConversionPreset.default, .hd)
+    // Max won the side-by-side test on the friend's iPhone 16 (2026-12-21).
+    func testDefaultIsMax() {
+        XCTAssertEqual(ConversionPreset.default, .max)
     }
 
     func testDisplayNames() {

@@ -1,16 +1,16 @@
 import Foundation
 
 /// Quality settings for converted media.
-/// - HD (default): 720p at a high bit rate. WhatsApp's HD mode tops out at 720p, so this
-///   gives it a clean file it has no reason to shrink.
-/// - Max: 1080p, in case a WhatsApp version keeps more than 720p.
+/// - Max (default): 1080p at 10 Mbps. Won the side-by-side test on the friend's iPhone 16,
+///   so WhatsApp Status keeps more than 720p there.
+/// - HD: 720p at a high bit rate, matching WhatsApp's documented HD ceiling.
 /// - Standard: 720p, small enough (about 15 MB a minute) to stay under WhatsApp's
 ///   long-standing 16 MB media size.
 /// Which looks best after upload is settled by a side-by-side test on the phone.
 enum ConversionPreset: String, CaseIterable, Sendable {
     case standard, hd, max
 
-    static let `default`: ConversionPreset = .hd
+    static let `default`: ConversionPreset = .max
     static let frameRate = 30
     static let audioBitRate = 128_000
     static let maxSegmentSeconds: Double = 60
