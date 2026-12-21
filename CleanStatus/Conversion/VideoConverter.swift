@@ -136,7 +136,7 @@ enum VideoConverter {
                 AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
             ],
             AVVideoCompressionPropertiesKey: [
-                AVVideoAverageBitRateKey: preset.videoBitRate,
+                AVVideoAverageBitRateKey: preset.videoBitRate(forPartDuration: (end - start).seconds),
                 AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
                 AVVideoMaxKeyFrameIntervalKey: ConversionPreset.frameRate,
                 AVVideoExpectedSourceFrameRateKey: ConversionPreset.frameRate,
